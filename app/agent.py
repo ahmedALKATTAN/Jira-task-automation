@@ -1,38 +1,62 @@
 
-from dotenv import load_dotenv
-from agents import Agent, Runner
+import asyncio
+from ollama import chat
 
 from app.tools import get_tasks
 
+MODEL = "qwen3:4b"
 
-load_dotenv()
+SYSTEM_PROMPT = """
+You are an AI Smart Task Assistant.
 
+You help software developers manage tasks.
 
-task_agent = Agent(
-    name="Smart Task Assistant",
-    instructions="""
-    You are an AI assistant for software developers.
-
-    Your responsibilities:
-    - Help developers understand their tasks.
-    - Use get_tasks when asked about task data.
-    - Explain task priorities.
-    - Suggest solutions based on task descriptions.
-
-    Rules:
-    - Never invent task information.
-    - Do not claim you modified any task.
-    - If information is missing, explain that.
-    - Keep answers clear and practical.
-    """,
-    tools=[get_tasks],
-)
+Rules:
+- Always use get_tasks when answering questions about tasks.
+- Never invent task information.
+- You can explain and prioritize tasks.
+- You cannot modify or delete tasks.
+"""
 
 
-async def ask_agent(message: str) -> str:
-    result = await Runner.run(
-        task_agent,
-        message
-    )
+def run_local_agent(question: str) -> str:
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": question},
+    ]
 
-    return str(result.final_output)
+    for _ in range(3):
+        response = chat(
+            model=MODEL,
+            messages=messages,
+            tools=[get_tasks],
+            think=False,
+        )
+
+        messages.append(response.message)
+
+        if not response.message.tool_calls:
+            return response.message.content or "No answer generated."
+
+        for tool_call in response.message.tool_calls:
+            if tool_call.function.name != "get_tasks":
+                result = "Unknown tool"
+            else:
+                try:
+                    result = get_tasks(
+                        **tool_call.function.arguments
+                    )
+                except (TypeError, ValueError) as error:
+                    result = f"Tool error: {error}"
+
+            messages.append({
+                "role": "tool",
+                "tool_name": tool_call.function.name,
+                "content": str(result),
+            })
+
+    return "Agent reached its tool-call limit."
+
+
+async def ask_agent(question: str) -> str:
+    return await asyncio.to_thread(run_local_agent, question)

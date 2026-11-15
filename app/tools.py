@@ -2,20 +2,18 @@
 import json
 from typing import Literal
 
-from agents import function_tool
 from app.tasks import tasks
 
 
-@function_tool
 def get_tasks(
     status: Literal["Open", "In Progress", "Done", "All"]
 ) -> str:
-    """Retrieve development tasks filtered by status.
+    """Get development tasks filtered by status.
 
     Args:
-        status: The task status to retrieve.
+        status: Task status to filter by.
     """
-    print(f"[TOOL] get_tasks called with status={status}")
+    print(f"[TOOL CALLED] get_tasks: {status}")
 
     if status == "All":
         result = tasks
