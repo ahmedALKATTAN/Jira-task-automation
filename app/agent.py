@@ -36,7 +36,9 @@ def run_local_agent(question: str) -> str:
         messages.append(response.message)
 
         if not response.message.tool_calls:
-            return response.message.content or "No answer generated."
+            content = response.message.content or "No answer generated."
+            # qwen3 can leak its reasoning ending in "</think>"; keep only the final answer.
+            return content.split("</think>")[-1].strip()
 
         for tool_call in response.message.tool_calls:
             if tool_call.function.name != "get_tasks":
