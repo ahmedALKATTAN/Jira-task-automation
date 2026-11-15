@@ -17,6 +17,7 @@ def get_tasks(
 
     # The model may send "open" instead of "Open", so compare case-insensitively.
     wanted = status.strip().lower()
+    print(f"[TOOL CALLED] wanted: {  wanted}")
 
     if wanted == "all":
         result = tasks
@@ -25,5 +26,6 @@ def get_tasks(
             task for task in tasks
             if task["status"].lower() == wanted
         ]
-
+    print(f"[TOOL CALLED] wanted: {  wanted}")
+    print(f"pppppppppplt: {result}")
     return json.dumps(result)

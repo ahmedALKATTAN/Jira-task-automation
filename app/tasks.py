@@ -20,5 +20,17 @@ tasks = [
         "description": "Create a reusable dialog for delete and approve actions.",
         "status": "Done",
         "priority": "Low"
-    }
+    }, {
+            "id": 106,
+            "title": "Refactor2 confirmation dialog",
+            "description": "Create as test a reusable dialog for delete and approve actions.",
+            "status": "Closed",
+            "priority": "Low"
+        } ,{
+            "id": 109,
+            "title": "Refactor2 confirmation dialog",
+            "description": "Create as test a reusable dialog for delete and approve actions.",
+            "status": "Closed",
+            "priority": "Low"
+        }
 ]
