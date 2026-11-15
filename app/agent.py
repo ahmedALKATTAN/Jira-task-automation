@@ -16,7 +16,16 @@ Rules:
 - Never invent task information.
 - You can explain and prioritize tasks.
 - You cannot modify or delete tasks.
+- Reply in plain text only: no markdown, no bold, no bullet lists.
+- Keep the answer short, in one or two sentences.
 """
+
+
+def to_plain_text(text: str) -> str:
+    """Remove markdown symbols and join lines into one normal sentence-style string."""
+    text = text.replace("**", "").replace("__", "").replace("`", "")
+    lines = [line.strip().lstrip("-*• ").strip() for line in text.splitlines()]
+    return " ".join(line for line in lines if line)
 
 
 def run_local_agent(question: str) -> str:
@@ -38,7 +47,7 @@ def run_local_agent(question: str) -> str:
         if not response.message.tool_calls:
             content = response.message.content or "No answer generated."
             # qwen3 can leak its reasoning ending in "</think>"; keep only the final answer.
-            return content.split("</think>")[-1].strip()
+            return to_plain_text(content.split("</think>")[-1])
 
         for tool_call in response.message.tool_calls:
             if tool_call.function.name != "get_tasks":
