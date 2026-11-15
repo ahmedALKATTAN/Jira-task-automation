@@ -1,0 +1,42 @@
+[
+  {
+    "id": 101,
+    "title": "Fix login timeout on mobile Safari",
+    "description": "Users on iOS Safari are logged out after 2 minutes of inactivity instead of 30. Suspect the refresh-token cookie is missing the SameSite attribute.",
+    "status": "open",
+    "priority": "critical",
+    "assignee": "Sara Demir"
+  },
+  {
+    "id": 102,
+    "title": "Add pagination to the orders API",
+    "description": "GET /api/orders returns every row and is slow for large customers. Add page and pageSize query parameters with a maximum page size of 100.",
+    "status": "in_progress",
+    "priority": "high",
+    "assignee": "Omar Haddad"
+  },
+  {
+    "id": 103,
+    "title": "Upgrade reporting service to .NET 8",
+    "description": "The reporting service still targets .NET 6, which is out of support. Upgrade the target framework and fix any breaking changes in the PDF export library.",
+    "status": "open",
+    "priority": "medium",
+    "assignee": "Lina Kaya"
+  },
+  {
+    "id": 104,
+    "title": "Write unit tests for invoice calculator",
+    "description": "The invoice tax calculation has no test coverage. Add tests for zero-rated items, rounding, and multi-currency totals.",
+    "status": "open",
+    "priority": "high",
+    "assignee": "Omar Haddad"
+  },
+  {
+    "id": 105,
+    "title": "Update README setup steps",
+    "description": "The README still references the old database seed script. Replace it with the new migration command.",
+    "status": "done",
+    "priority": "low",
+    "assignee": "Sara Demir"
+  }
+]

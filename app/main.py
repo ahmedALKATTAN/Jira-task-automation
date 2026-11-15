@@ -1,28 +1,28 @@
+"""FastAPI entry point. Routes stay thin: they validate input and delegate to the agent."""
 
-from fastapi import FastAPI
-from pydantic import BaseModel, Field
+import logging
 
-from app.agent import ask_agent
+from fastapi import FastAPI, HTTPException
 
+from app import agent
+from app.schemas import ChatRequest, ChatResponse
 
-app = FastAPI(title="AI Smart Task Assistant")
+logging.basicConfig(level=logging.INFO)
 
-
-class ChatRequest(BaseModel):
-    message: str = Field(min_length=1, max_length=4000)
-
-
-class ChatResponse(BaseModel):
-    answer: str
+app = FastAPI(title="AI Smart Task Assistant", version="0.1.0")
 
 
 @app.get("/health")
-def health():
+def health() -> dict[str, str]:
+    # Deliberately does not call the model, so it stays fast and works even if Ollama is down.
     return {"status": "ok"}
 
 
 @app.post("/chat", response_model=ChatResponse)
-async def chat(request: ChatRequest) -> ChatResponse:
-    answer = await ask_agent(request.message)
-
-    return ChatResponse(answer=answer)
+def chat(request: ChatRequest) -> ChatResponse:
+    try:
+        return agent.run_agent(request.message)
+    except agent.ModelUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except agent.AgentError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
