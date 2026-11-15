@@ -6,3 +6,6 @@ __pycache__/
 dist/
 build/
 .env
+SKILL.md
+CLAUDE.md
+MASTER_PROMPT (1).md

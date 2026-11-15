@@ -1,29 +1,38 @@
-"""The agent: reads a user command and decides which tool to run.
 
-Right now this is simple keyword matching. Later you can replace it
-with an AI model that picks the tool.
-"""
+from dotenv import load_dotenv
+from agents import Agent, Runner
 
-from app.tools import TOOLS
+from app.tools import get_tasks
 
 
-def handle(command):
-    command = command.strip()
+load_dotenv()
 
-    if command.startswith("add "):
-        task = TOOLS["add_task"](command[4:])
-        return f"Added task #{task['id']}: {task['title']}"
 
-    if command == "list":
-        items = TOOLS["list_tasks"]()
-        if not items:
-            return "No tasks yet."
-        return "\n".join(
-            f"[{'x' if t['done'] else ' '}] #{t['id']} {t['title']}" for t in items
-        )
+task_agent = Agent(
+    name="Smart Task Assistant",
+    instructions="""
+    You are an AI assistant for software developers.
 
-    if command.startswith("done "):
-        task = TOOLS["complete_task"](int(command[5:]))
-        return f"Completed: {task['title']}" if task else "Task not found."
+    Your responsibilities:
+    - Help developers understand their tasks.
+    - Use get_tasks when asked about task data.
+    - Explain task priorities.
+    - Suggest solutions based on task descriptions.
 
-    return "Commands: add <title> | list | done <id> | quit"
+    Rules:
+    - Never invent task information.
+    - Do not claim you modified any task.
+    - If information is missing, explain that.
+    - Keep answers clear and practical.
+    """,
+    tools=[get_tasks],
+)
+
+
+async def ask_agent(message: str) -> str:
+    result = await Runner.run(
+        task_agent,
+        message
+    )
+
+    return str(result.final_output)

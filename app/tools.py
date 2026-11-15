@@ -1,9 +1,28 @@
-"""Tools the agent can call. Each one wraps a function from tasks.py."""
 
-from app import tasks
+import json
+from typing import Literal
 
-TOOLS = {
-    "add_task": tasks.add_task,
-    "list_tasks": tasks.list_tasks,
-    "complete_task": tasks.complete_task,
-}
+from agents import function_tool
+from app.tasks import tasks
+
+
+@function_tool
+def get_tasks(
+    status: Literal["Open", "In Progress", "Done", "All"]
+) -> str:
+    """Retrieve development tasks filtered by status.
+
+    Args:
+        status: The task status to retrieve.
+    """
+    print(f"[TOOL] get_tasks called with status={status}")
+
+    if status == "All":
+        result = tasks
+    else:
+        result = [
+            task for task in tasks
+            if task["status"] == status
+        ]
+
+    return json.dumps(result)
