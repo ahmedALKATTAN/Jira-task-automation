@@ -22,8 +22,10 @@ Rules:
 
 
 def to_plain_text(text: str) -> str:
+
     """Remove markdown symbols and join lines into one normal sentence-style string."""
     text = text.replace("**", "").replace("__", "").replace("`", "")
+    print(f"[TOOLffffffffdsdsdsdsdsds] to_plain_text: {text}")
     lines = [line.strip().lstrip("-*• ").strip() for line in text.splitlines()]
     return " ".join(line for line in lines if line)
 
