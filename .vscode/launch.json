@@ -1,0 +1,31 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Launch Chrome",
+      "request": "launch",
+      "type": "chrome",
+      "url": "http://localhost:8080",
+      "webRoot": "${workspaceFolder}"
+    },
+    {
+      "name": "Run API + open Swagger",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": [
+        "app.main:app",
+        "--reload",
+        "--no-use-colors"
+      ],
+      "cwd": "${workspaceFolder}",
+      "python": "${workspaceFolder}/.venv/bin/python",
+      "jinja": true,
+      "serverReadyAction": {
+        "pattern": "Uvicorn running on .*?:([0-9]+)",
+        "uriFormat": "http://127.0.0.1:%s/docs",
+        "action": "openExternally"
+      }
+    }
+  ]
+}

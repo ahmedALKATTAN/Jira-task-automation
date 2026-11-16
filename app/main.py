@@ -1,5 +1,6 @@
 
 from fastapi import FastAPI
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
 from app.agent import ask_agent
@@ -14,6 +15,12 @@ class ChatRequest(BaseModel):
 
 class ChatResponse(BaseModel):
     answer: str
+
+
+@app.get("/", include_in_schema=False)
+def root():
+    # Opening http://127.0.0.1:8000/ sends you straight to Swagger.
+    return RedirectResponse(url="/docs")
 
 
 @app.get("/health")
