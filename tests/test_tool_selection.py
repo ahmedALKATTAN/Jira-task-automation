@@ -74,3 +74,56 @@ def test_invalid_local_status():
     )
 
     assert "error" in result
+
+def test_unknown_tool_is_rejected():
+    result = json.loads(
+        agent.execute_tool(
+            "delete_jira_issue",
+            {"issue_key": "CLIMS-123"}
+        )
+    )
+
+    assert "error" in result
+
+
+def test_missing_issue_key_is_rejected():
+    result = json.loads(
+        agent.execute_tool(
+            "get_jira_issue",
+            {}
+        )
+    )
+
+    assert "error" in result
+
+
+def test_invalid_local_status_is_rejected():
+    result = json.loads(
+        agent.execute_tool(
+            "get_tasks",
+            {"status": "SomethingElse"}
+        )
+    )
+
+    assert "error" in result
+
+
+def test_jira_issue_key_is_normalized(monkeypatch):
+    received = []
+
+    def fake_issue_tool(issue_key: str) -> str:
+        received.append(issue_key)
+        return json.dumps({"key": issue_key})
+
+    monkeypatch.setitem(
+        agent.AVAILABLE_TOOLS,
+        "get_jira_issue",
+        fake_issue_tool,
+    )
+
+    agent.execute_tool(
+        "get_jira_issue",
+        {"issue_key": " clims-123 "}
+    )
+
+    assert received == ["CLIMS-123"]
