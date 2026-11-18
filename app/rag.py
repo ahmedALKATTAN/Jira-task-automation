@@ -33,6 +33,25 @@ def split_text(text: str, size: int = 500, overlap: int = 100):
     return chunks
 
 
+def read_document(path: Path) -> str:
+    """Return the plain text of a .md, .txt or .docx file."""
+    if path.suffix.lower() == ".docx":
+        # .docx is a zip of XML files, not text, so python-docx must unpack it.
+        doc = Document(path)
+        parts = [p.text for p in doc.paragraphs if p.text.strip()]
+
+        # Word tables are not part of doc.paragraphs; read each row as one line.
+        for table in doc.tables:
+            for row in table.rows:
+                cells = [cell.text.strip() for cell in row.cells]
+                if any(cells):
+                    parts.append(" | ".join(cells))
+
+        return "\n".join(parts)
+
+    return path.read_text(encoding="utf-8")
+
+
 def index_documents():
     """Index approved local Markdown and text files."""
 
@@ -45,7 +64,7 @@ def index_documents():
         if (
             not path.is_file()
             or path.is_symlink()
-            or path.suffix.lower() not in (".md", ".txt")
+            or path.suffix.lower() not in (".md", ".txt", ".docx")
         ):
             continue
 
@@ -53,7 +72,7 @@ def index_documents():
         if path.stat().st_size > 100_000:
             continue
 
-        content = path.read_text(encoding="utf-8")
+        content = read_document(path)
 
         for i, chunk in enumerate(split_text(content)):
             ids.append(f"{path.name}:{i}")
