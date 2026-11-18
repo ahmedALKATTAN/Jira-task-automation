@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 
 from app.agent import ask_agent
 import asyncio
-
+from app.comment_drafts import draft_jira_comment
 from fastapi import HTTPException
 from app.bug_analysis import analyze_jira_issue
 
@@ -71,3 +71,43 @@ async def analyze_bug(request: BugAnalysisRequest):
         )
 
     return result
+
+
+
+class JiraCommentDraftRequest(BaseModel):
+    issue_key: str = Field(
+        min_length=3,
+        max_length=30,
+        description="Jira issue key, e.g. CLIMS-3801"
+    )
+
+
+@app.post("/jira/draft-comment")
+async def create_jira_comment_draft(
+    request: JiraCommentDraftRequest
+):
+    result = await asyncio.to_thread(
+        draft_jira_comment,
+        request.issue_key
+    )
+
+    if "error" in result:
+        message = result["error"]
+
+        if "Invalid" in message:
+            status_code = 400
+        elif (
+            "not found" in message.lower()
+            or "access denied" in message.lower()
+        ):
+            status_code = 404
+        else:
+            status_code = 502
+
+        raise HTTPException(
+            status_code=status_code,
+            detail=message,
+        )
+
+    return result
+
