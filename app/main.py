@@ -9,7 +9,7 @@ from app.comment_drafts import draft_jira_comment
 from fastapi import HTTPException
 from app.bug_analysis import analyze_jira_issue
 from app.memory_graph import ask_with_memory
-
+from app.rag import ask_documentation
 app = FastAPI(title="AI Smart Task Assistant")
 
 
@@ -243,3 +243,22 @@ async def chat_with_memory(
     )
 
     return result
+
+
+
+class DocumentationQuestion(BaseModel):
+    question: str = Field(
+        min_length=3,
+        max_length=2000
+    )
+
+
+@app.post("/docs/ask")
+async def ask_technical_documentation(
+    request: DocumentationQuestion,
+    reviewer=Depends(require_reviewer),
+):
+    return await asyncio.to_thread(
+        ask_documentation,
+        request.question,
+    )

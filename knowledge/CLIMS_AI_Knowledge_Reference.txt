@@ -1,0 +1,119 @@
+CLIMS – AI Knowledge & Integration Reference
+Forensic Laboratory Information Management System
+Version: 1.0
+Date: 18 November 2026
+Purpose: Background knowledge for an offline AI assistant integrated with CLIMS.
+
+DISCLAIMER
+This reference is based on CLIMS development discussions. It is not an official system specification, verified database schema, or approved forensic standard. Validate all details before production use.
+
+1. CLIMS OVERVIEW
+CLIMS is a forensic laboratory information management application supporting forensic cases, evidence, laboratory examinations, expert activities, and report generation. Authorized users manage cases from registration through examination, report preparation, approval, and document management.
+
+Discussed technologies:
+- Frontend: React and TypeScript
+- Backend: .NET / ASP.NET Core REST APIs
+- Database: SQL Server
+- Authorization: role-based and workflow-based permissions
+- Documents: Microsoft Word and other supported formats
+- Proposed AI: offline local large language model
+
+2. MAIN MODULES
+Case management: case ID, case number, description, assigned department, experts, evidence, status, and documents.
+Expertise management: examinations associated with a case, experts, laboratory findings, supporting documents, and reports.
+Evidence management: identification, descriptions, barcodes, and tracking of physical, biological, digital, and other evidence.
+Examination management: department-specific procedures and results.
+
+Discussed disciplines include Biology, DNA profiling, Kinship/Paternity, Disaster Victim Identification, Digital Forensics, Ballistics, Toxicology, and Questioned Documents. Actual enabled modules vary by deployment.
+
+3. DNA AND BIOLOGY WORKFLOW
+Discussed laboratory stages include presumptive examination and optional extraction, Qubit quantification, PCR, and real-time-related steps. Certain transitions may require quality-management approval.
+Rack/sample metadata fields include sampleBarcode, pcrRackNumber, isolationRackNumber, and realTimeRackNumber.
+The presence of a workflow stage does not establish that an examination was performed; AI must use recorded and validated results.
+
+4. CLIMS DOCUMENT MANAGEMENT
+Discussed document metadata includes caseId, expertiseId, systemDocumentId, mainSystemDocumentId, systemDocumentName, documentExtension, expertiseReportVersion, isExpertiseReport, creator, document type/subtype, and dates.
+Documents may be versioned. AI-generated reports should use existing CLIMS document storage and approval mechanisms.
+
+Example report package JSON:
+{
+  "ExpertiseId": 0,
+  "ExpertiseReportId": 0,
+  "ExpertiseReportDocuments": [
+    {
+      "ExpertiseReportId": 0,
+      "SystemDocumentId": 0,
+      "OrderNumber": 1,
+      "ExpertiseReportDocumentsId": 0
+    }
+  ]
+}
+
+5. REPORT MENUS AND AUTHORIZATION
+Proposed menu keys:
+- menu_case_reports (parent)
+- menu_create_case_reports
+- menu_send_case_reports_to_approval
+- menu_approve_case_reports_technically
+- menu_approve_case_reports_administratively
+Verify these keys and their implementation status in the deployed system. AI generation must not bypass permissions or approve a report.
+
+6. PROPOSED OFFLINE AI REPORT GENERATION
+Initial requested scope excludes the Drug Department. Other forensic departments should be enabled only after their report requirements and templates are validated.
+
+Workflow:
+1. Authorized expert selects a case and expertise in CLIMS.
+2. .NET backend retrieves permitted case, evidence, examination, and expert records.
+3. Backend selects a department-specific approved report template.
+4. Local AI model drafts permitted narrative sections from structured input.
+5. Backend checks required fields and generated content against source records.
+6. Backend generates an editable .docx report.
+7. Expert reviews and edits the draft.
+8. Report enters the existing CLIMS technical and administrative approval workflow.
+
+Illustrative AI input JSON (proposed contract, not a confirmed endpoint):
+{
+  "caseId": 0,
+  "expertiseId": 0,
+  "department": "Biology",
+  "reportLanguage": "en",
+  "experts": [{"expertId": 0, "name": "<from CLIMS>", "role": "<from CLIMS>"}],
+  "evidence": [{"evidenceId": 0, "barcode": "<from CLIMS>", "description": "<from CLIMS>"}],
+  "analyses": [{"analysisId": 0, "evidenceId": 0, "method": "<from CLIMS>", "result": "<approved result>", "approvalStatus": "approved"}],
+  "templateId": "<department template>",
+  "requestedSections": ["case_summary", "evidence", "methods", "results"]
+}
+
+7. OFFLINE AI TECHNICAL DESIGN
+The existing ASP.NET Core backend remains responsible for authentication, authorization, database access, validation, report creation, and document storage.
+A separate on-premises inference service, potentially using Ollama, receives controlled structured data over an internal interface. The model should not receive unrestricted database access.
+Use approved Word templates and a .NET document-generation library such as Open XML SDK. Select and benchmark a local model for Arabic, English, Turkish, and relevant forensic terminology according to available server hardware.
+
+8. MANDATORY AI SAFEGUARDS
+- CLIMS is the source of truth for case facts, evidence, results, dates, and expert names.
+- Never fabricate forensic findings, measurements, DNA profiles, identities, or scientific conclusions.
+- Identify missing information instead of guessing.
+- Do not derive final scientific interpretations from raw results without validated departmental rules and expert review.
+- Never automatically approve, sign, or finalize a report.
+- Keep sensitive forensic data on authorized infrastructure.
+- Enforce existing access controls and maintain audit trails.
+- Track source record IDs, model version, prompt version, template version, and generation time.
+- Treat model-generated text as a draft requiring human validation.
+
+9. RECOMMENDED REPORT SECTIONS
+Report title; case/expertise reference; requesting authority; expert information; evidence received; chain-of-custody references; purpose; methods; observations; approved results; authorized interpretation; limitations; expert-approved conclusion; attachments; signatures and approvals.
+The official departmental template determines which sections are applicable.
+
+10. INFORMATION TO VERIFY BEFORE IMPLEMENTATION
+- Enabled forensic departments and exact scope
+- Database entities and relationships
+- Actual backend endpoints and payloads
+- Preliminary versus approved result status
+- Official Word templates and reporting terminology
+- Arabic right-to-left and multilingual requirements
+- Approval roles and authorization rules
+- On-premises AI hardware and simultaneous user load
+- Security, audit, retention, and backup requirements
+
+11. HOW TO USE THIS FILE AS AI KNOWLEDGE
+Use this file as introductory CLIMS domain context, not as an authoritative forensic rulebook. Pair it with verified CLIMS API documentation, database schemas, approved report templates, departmental procedures, and sanitized examples. When sources conflict, prioritize current approved CLIMS documentation and flag ambiguity for human review.
