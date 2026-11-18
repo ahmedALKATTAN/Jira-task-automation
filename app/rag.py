@@ -5,7 +5,10 @@ from pathlib import Path
 import chromadb
 import ollama
 from chromadb.errors import NotFoundError
-from docx import Document
+from docx import Document 
+import time
+
+from app.observability import record_event
 
 DOCS_DIR = Path("knowledge")
 DB_DIR = ".local/chroma"

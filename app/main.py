@@ -10,7 +10,46 @@ from fastapi import HTTPException
 from app.bug_analysis import analyze_jira_issue
 from app.memory_graph import ask_with_memory
 from app.rag import ask_documentation
+import time
+from fastapi import Request
+from app.observability import (
+    record_event,
+    new_request_id,
+)
+
 app = FastAPI(title="AI Smart Task Assistant")
+
+
+@app.middleware("http")
+async def observe_requests(request: Request, call_next):
+    request_id = new_request_id()
+    start = time.perf_counter()
+
+    status_code = 500
+
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
+
+        response.headers["X-Request-ID"] = request_id
+        return response
+
+    finally:
+        duration_ms = round(
+            (time.perf_counter() - start) * 1000,
+            2,
+        )
+
+        record_event(
+            "http_request_completed",
+            request_id=request_id,
+            method=request.method,
+            route=request.scope.get("route").path
+            if request.scope.get("route")
+            else "unmatched",
+            status_code=status_code,
+            duration_ms=duration_ms,
+        )
 
 
 class ChatRequest(BaseModel):
