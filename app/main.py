@@ -111,3 +111,110 @@ async def create_jira_comment_draft(
 
     return result
 
+
+from fastapi import Depends
+from pydantic import ConfigDict
+
+from app.approvals import (
+    create_pending_draft,
+    get_draft,
+    decide_draft,
+)
+from app.reviewer_auth import require_reviewer
+
+
+class ApproveDraftRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # Optional edited text, supplied by the reviewer.
+    comment: str | None = Field(
+        default=None,
+        min_length=20,
+        max_length=3000
+    )
+
+
+@app.post("/jira/pending-drafts")
+async def create_pending_comment(
+    request: JiraCommentDraftRequest,
+    reviewer=Depends(require_reviewer),
+):
+    # Generate a draft using our Week 4 workflow.
+    result = await asyncio.to_thread(
+        draft_jira_comment,
+        request.issue_key
+    )
+
+    if "error" in result:
+        raise HTTPException(
+            status_code=502,
+            detail="Could not generate comment draft",
+        )
+
+    return await asyncio.to_thread(
+        create_pending_draft,
+        result["issue_key"],
+        result["comment"],
+    )
+
+
+@app.get("/jira/pending-drafts/{draft_id}")
+async def review_pending_comment(
+    draft_id: str,
+    reviewer=Depends(require_reviewer),
+):
+    try:
+        return await asyncio.to_thread(
+            get_draft, draft_id
+        )
+    except ValueError as error:
+        raise HTTPException(
+            status_code=404,
+            detail=str(error),
+        )
+
+
+@app.post("/jira/pending-drafts/{draft_id}/approve")
+async def approve_pending_comment(
+    draft_id: str,
+    request: ApproveDraftRequest,
+    reviewer=Depends(require_reviewer),
+):
+    try:
+        result = await asyncio.to_thread(
+            decide_draft,
+            draft_id,
+            "approved",
+            request.comment,
+        )
+
+        return {
+            **result,
+            "posted_to_jira": False,
+        }
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=409,
+            detail=str(error),
+        )
+
+
+@app.post("/jira/pending-drafts/{draft_id}/reject")
+async def reject_pending_comment(
+    draft_id: str,
+    reviewer=Depends(require_reviewer),
+):
+    try:
+        return await asyncio.to_thread(
+            decide_draft,
+            draft_id,
+            "rejected",
+        )
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=409,
+            detail=str(error),
+        )
+
