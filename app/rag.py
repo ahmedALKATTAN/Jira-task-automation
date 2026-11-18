@@ -173,7 +173,20 @@ def retrieve_documents(question: str):
 def ask_documentation(question: str):
     """Use retrieved documentation to answer a question."""
 
+    start = time.perf_counter()
+
     matches = retrieve_documents(question)
+
+    retrieval_ms = round(
+        (time.perf_counter() - start) * 1000,
+        2,
+    )
+
+    record_event(
+        "rag_retrieval_completed",
+        result_count=len(matches),
+        duration_ms=retrieval_ms,
+    )
 
     if not matches:
         return {
@@ -186,6 +199,8 @@ def ask_documentation(question: str):
         f"chunk {item['chunk']}]\n{item['text']}"
         for item in matches
     )
+
+    generation_start = time.perf_counter()
 
     response = ollama.chat(
         model=CHAT_MODEL,
@@ -210,6 +225,17 @@ def ask_documentation(question: str):
             },
         ],
         think=False,
+    )
+
+    generation_ms = round(
+        (time.perf_counter() - generation_start) * 1000,
+        2,
+    )
+
+    record_event(
+        "rag_generation_completed",
+        duration_ms=generation_ms,
+        source_count=len(matches),
     )
 
     return {

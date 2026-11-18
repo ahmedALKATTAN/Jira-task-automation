@@ -112,3 +112,34 @@ def test_unauthorized_tool():
     )
 
     assert "error" in result
+
+
+
+@pytest.mark.parametrize(
+    "tool_name,arguments",
+    [
+        ("get_tasks", {"status": "Unknown"}),
+        ("get_tasks", {"status": "Cancelled"}),
+        ("get_tasks", {"status": ""}),
+        ("get_tasks", {"status": "123"}),
+        ("get_tasks", {}),
+        ("get_tasks", {"status": None}),
+        ("get_tasks", {"status": 123}),
+        ("get_tasks", None),
+        ("get_jira_issue", {}),
+        ("get_jira_issue", {"issue_key": None}),
+        ("get_jira_issue", {"issue_key": 123}),
+        ("delete_jira_issue", {}),
+        ("post_jira_comment", {}),
+        ("change_jira_status", {}),
+    ],
+)
+def test_invalid_or_forbidden_operations(
+    tool_name,
+    arguments,
+):
+    result = json.loads(
+        agent.execute_tool(tool_name, arguments)
+    )
+
+    assert "error" in result
