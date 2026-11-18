@@ -174,16 +174,21 @@ def run_local_agent(question: str) -> str:
     return chat_turn(new_conversation(), question)
 
 
-def chat_turn(messages: list, question: str) -> str:
-    """Answer one question inside an ongoing conversation.
 
-    `messages` is the conversation so far. It is updated in place, so the
-    next call remembers this question, the tool results and the answer.
-    """
-    messages.append({"role": "user", "content": question})
+def chat_turn(messages: list, question: str) -> str:
+    """Answer a question within an ongoing conversation."""
+
+    # 1. Add the user's question.
+    messages.append({
+        "role": "user",
+        "content": question
+    })
+
     messages[:] = trim_history(messages)
 
+    # 2. Allow the model up to 3 rounds.
     for _ in range(3):
+
         response = chat(
             model=MODEL,
             messages=messages,
@@ -191,57 +196,34 @@ def chat_turn(messages: list, question: str) -> str:
             think=False,
         )
 
+        # 3. Save the AI response.
         messages.append(response.message)
 
+        # 4. If no tools are needed, return the answer.
         if not response.message.tool_calls:
             return to_plain_text(
-                response.message.content or "No answer generated."
+                response.message.content
+                or "No answer generated."
             )
 
+        # 5. Execute each requested tool exactly once.
         for tool_call in response.message.tool_calls:
+
             name = tool_call.function.name
 
             print(f"[AGENT] Calling tool: {name}")
 
-            function = AVAILABLE_TOOLS.get(name)
+            # Our existing validated tool executor.
+            result = execute_tool(
+                name,
+                tool_call.function.arguments
+            )
 
-
-            for tool_call in response.message.tool_calls:
-                name = tool_call.function.name
-
-                print(f"[AGENT] Calling tool: {name}")
-
-                result = execute_tool(
-                    name,
-                    tool_call.function.arguments
-                )
-
-                messages.append({
-                    "role": "tool",
-                    "tool_name": name,
-                    "content": result,
-                })
-
-
-            
-
-            if function is None:
-                result = "Unknown tool"
-            else:
-                try:
-                    result = function(
-                        **tool_call.function.arguments
-                    )
-                except (TypeError, ValueError) as error:
-                    result = f"Invalid tool arguments: {error}"
-                except KeyError as error:
-                    # e.g. a missing JIRA_* setting in .env
-                    result = f"Tool is not configured: missing {error}"
-
+            # 6. Send the result back to the AI.
             messages.append({
                 "role": "tool",
                 "tool_name": name,
-                "content": str(result),
+                "content": result,
             })
 
     return "Agent reached its tool-call limit."
