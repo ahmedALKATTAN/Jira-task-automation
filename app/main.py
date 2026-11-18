@@ -8,7 +8,7 @@ import asyncio
 from app.comment_drafts import draft_jira_comment
 from fastapi import HTTPException
 from app.bug_analysis import analyze_jira_issue
-
+from app.memory_graph import ask_with_memory
 
 app = FastAPI(title="AI Smart Task Assistant")
 
@@ -218,3 +218,28 @@ async def reject_pending_comment(
             detail=str(error),
         )
 
+
+class MemoryChatRequest(BaseModel):
+    thread_id: str = Field(
+        min_length=1,
+        max_length=100,
+        description="Conversation ID, e.g. demo-001"
+    )
+    message: str = Field(
+        min_length=1,
+        max_length=4000
+    )
+
+
+@app.post("/chat/memory")
+async def chat_with_memory(
+    request: MemoryChatRequest,
+    reviewer=Depends(require_reviewer),
+):
+    result = await asyncio.to_thread(
+        ask_with_memory,
+        request.message,
+        request.thread_id,
+    )
+
+    return result
