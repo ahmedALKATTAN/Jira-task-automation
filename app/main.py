@@ -83,7 +83,7 @@ class BugAnalysisRequest(BaseModel):
     issue_key: str = Field(
         min_length=3,
         max_length=30,
-        description="Jira issue key, such as CLIMS-3801"
+        description="Jira issue key, such as CLIMS-3801 or SCRUM-1"
     )
 
 
@@ -117,7 +117,7 @@ class JiraCommentDraftRequest(BaseModel):
     issue_key: str = Field(
         min_length=3,
         max_length=30,
-        description="Jira issue key, e.g. CLIMS-3801"
+        description="Jira issue key, e.g. CLIMS-3801 or SCRUM-1"
     )
 
 

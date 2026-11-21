@@ -26,10 +26,11 @@ TOOL SELECTION:
    Use when the user asks for a LIST of Jira issues,
    such as recent issues or project tasks.
    This tool returns at most 10 issues.
+   Pass project_key (e.g. SCRUM) if the user names a project.
 
 3. get_jira_issue:
    Use when the user asks about ONE Jira issue.
-   Requires a complete issue key such as CLIMS-123.
+   Requires a complete issue key such as CLIMS-123 and SCRUM-1. 
 
 4. General questions:
    Answer directly without calling tools.
@@ -107,7 +108,15 @@ def execute_tool(name: str, arguments: dict) -> str:
         arguments = {"status": normalized}
 
     elif name == "get_jira_tasks":
-        arguments = {}
+        project_key = arguments.get("project_key") or ""
+
+        if not isinstance(project_key, str):
+            return json.dumps({
+                "error": "Jira project key must be text"
+            })
+
+        project_key = project_key.strip().upper()
+        arguments = {"project_key": project_key} if project_key else {}
 
     try:
         print(f"[TOOL] Executing: {name}")

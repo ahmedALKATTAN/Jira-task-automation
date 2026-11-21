@@ -9,16 +9,56 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
-def get_jira_tasks() -> str:
-    """Read up to 10 recent issues from the configured Jira project."""
+PROJECT_KEY_PATTERN = r"[A-Z][A-Z0-9_]*"
+
+
+def allowed_project_keys() -> list[str]:
+    """Return the Jira projects this assistant may read.
+
+    Configured in .env as a comma-separated list, for example:
+        JIRA_PROJECT_KEYS=CLIMS,SCRUM
+    Falls back to the older single JIRA_PROJECT_KEY setting.
+    """
+    raw = os.getenv("JIRA_PROJECT_KEYS") or os.getenv(
+        "JIRA_PROJECT_KEY", "CLIMS"
+    )
+    keys = [key.strip().upper() for key in raw.split(",") if key.strip()]
+
+    if not keys:
+        raise ValueError("No Jira projects are configured")
+
+    for key in keys:
+        if not re.fullmatch(PROJECT_KEY_PATTERN, key):
+            raise ValueError(f"Invalid Jira project key in config: {key}")
+
+    return keys
+
+
+def get_jira_tasks(project_key: str = "") -> str:
+    """Read up to 10 recent Jira issues.
+
+    Args:
+        project_key: Optional Jira project key, for example CLIMS or SCRUM.
+            Leave empty to list issues from all allowed projects.
+    """
+    try:
+        allowed = allowed_project_keys()
+    except ValueError as error:
+        return json.dumps({"error": str(error)})
+
+    project_key = project_key.strip().upper()
+
+    if project_key and project_key not in allowed:
+        return json.dumps({
+            "error": "Jira project is not allowed",
+            "allowed_projects": allowed,
+        })
+
+    projects = [project_key] if project_key else allowed
 
     cloud_id = os.environ["JIRA_CLOUD_ID"]
     email = os.environ["JIRA_EMAIL"]
     token = os.environ["JIRA_API_TOKEN"]
-    project = os.getenv("JIRA_PROJECT_KEY", "CLIMS")
-
-    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", project):
-        return json.dumps({"error": "Invalid Jira project key"})
 
     url = (
         f"https://api.atlassian.com/ex/jira/"
@@ -34,7 +74,7 @@ def get_jira_tasks() -> str:
             },
             json={
                 "jql": (
-                    f"project = {project} "
+                    f"project in ({', '.join(projects)}) "
                     "ORDER BY updated DESC"
                 ),
                 "maxResults": 10,
@@ -120,23 +160,30 @@ def adf_to_text(node) -> str:
 
 
 def get_jira_issue(issue_key: str) -> str:
-    """Retrieve one CLIMS Jira issue by its key.
+    """Retrieve one Jira issue by its key.
 
     Args:
-        issue_key: Issue identifier, for example CLIMS-123.
+        issue_key: Issue identifier, for example CLIMS-123 or SCRUM-1.
     """
-    project = os.getenv(
-        "JIRA_PROJECT_KEY", "CLIMS"
-    ).strip().upper()
+    try:
+        allowed = allowed_project_keys()
+    except ValueError as error:
+        return json.dumps({"error": str(error)})
 
     issue_key = issue_key.strip().upper()
 
-    # Only allow issues from our configured project.
-    pattern = rf"{re.escape(project)}-[0-9]+"
+    match = re.fullmatch(rf"({PROJECT_KEY_PATTERN})-[0-9]+", issue_key)
 
-    if not re.fullmatch(pattern, issue_key):
+    if match is None:
         return json.dumps({
-            "error": "Invalid or unauthorized issue key"
+            "error": "Invalid issue key format; expected e.g. CLIMS-123"
+        })
+
+    # Only allow issues from the configured projects.
+    if match.group(1) not in allowed:
+        return json.dumps({
+            "error": f"Project {match.group(1)} is not allowed",
+            "allowed_projects": allowed,
         })
 
     cloud_id = os.environ["JIRA_CLOUD_ID"]

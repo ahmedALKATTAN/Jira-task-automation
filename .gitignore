@@ -13,3 +13,4 @@ MASTER_PROMPT (1).md
 *.db
 *.db-wal
 *.db-shm
+.DS_Store
