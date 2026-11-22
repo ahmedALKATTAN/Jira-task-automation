@@ -1,0 +1,32 @@
+services:
+  api:
+    build: .
+    env_file:
+      - ./.env
+    environment:
+      OLLAMA_HOST: http://host.docker.internal:11434
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - api-state:/app/.local
+
+  ui:
+    build: ../ai-smart-task-ui
+    depends_on:
+      - api
+    environment:
+      API_PROXY_TARGET: http://api:8000
+      AGENT_RUNS_TRUST_GATEWAY: "1" # safe only while the port below is bound to 127.0.0.1
+      AGENT_RUNS_DB: /worker-state/runs.sqlite3
+      AGENT_TARGET_REPO: /playground
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: /playground
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - "${HOME}/.ai-smart-task-worker:/worker-state:ro"
+      - "${HOME}/Desktop/jira-github-vscode/connection test/ai-coding-playground:/playground:ro"
+
+volumes:
+  api-state:

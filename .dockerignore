@@ -1,0 +1,11 @@
+node_modules
+dist
+.git
+.env
+.env.*
+.venv*
+.local
+.claude
+.pytest_cache
+**/__pycache__
+**/.DS_Store
