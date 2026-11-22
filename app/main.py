@@ -301,3 +301,18 @@ async def ask_technical_documentation(
         ask_documentation,
         request.question,
     )
+
+from app.jira_board import JiraBoardError, get_board
+
+
+@app.get("/jira/board")
+async def read_jira_board(
+    reviewer=Depends(require_reviewer),
+):
+    try:
+        return await asyncio.to_thread(get_board)
+    except JiraBoardError as error:
+        raise HTTPException(
+            status_code=502,
+            detail=str(error),
+        )
