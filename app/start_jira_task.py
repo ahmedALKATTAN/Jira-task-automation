@@ -3,7 +3,7 @@ import json
 import os
 
 import requests
-
+import time
 from app.jira_tools import get_jira_issue
 
 
@@ -58,8 +58,33 @@ def transition_issue(issue_key: str, target: str) -> None:
         timeout=20,
     )
     response.raise_for_status()
-    print(f"{issue_key} moved to {target}.")
+    # Jira accepted the transition. Read the issue back to verify its status.
+    last_result = "No status returned"
 
+    for attempt in range(5):
+        if attempt > 0:
+            time.sleep(2)
+
+        try:
+            issue = json.loads(get_jira_issue(issue_key))
+            if "error" in issue:
+                last_result = issue["error"]
+                continue
+
+            actual_status = issue["status"].strip()
+            last_result = f"Jira reports {actual_status}"
+
+            if actual_status.casefold() == target.casefold():
+                print(f"{issue_key}: verified {actual_status}.")
+                return
+
+        except (requests.RequestException, ValueError, KeyError) as error:
+            last_result = str(error)
+
+    raise ValueError(
+        f"Could not verify {issue_key} reached {target} after 5 checks. "
+        f"Last result: {last_result}."
+    )
 
 def main() -> None:
     parser = argparse.ArgumentParser()

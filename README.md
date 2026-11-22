@@ -1,0 +1,1 @@
+caffeinate -i ./.venv/bin/python -u -m app.jira_worker
