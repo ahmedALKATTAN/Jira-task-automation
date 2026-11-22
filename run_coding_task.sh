@@ -69,5 +69,5 @@ git push --set-upstream origin "HEAD:refs/heads/$branch"
 
 update_jira_status "In Review"
 printf 'Pushed %s and moved %s to In Review.\n' "$branch" "$issue"
-git push --set-upstream origin "HEAD:refs/heads/$branch"
-update_jira_status "In Review"
+
+
