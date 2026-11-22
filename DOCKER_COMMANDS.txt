@@ -1,0 +1,108 @@
+DOCKER COMMANDS - AI SMART TASK
+===============================
+
+Copy only the indented lines into the terminal.
+Do not run this whole file as a script.
+
+
+EVERY DAY: AFTER YOU CHANGE THE CODE
+------------------------------------
+
+1. Save your files and open Docker Desktop.
+
+2. Go to the project folder (all commands below run from here):
+
+    cd ~/Desktop/ai-smart-task/Jira-task-automation
+
+3. Test your changes (recommended):
+
+    ./.venv/bin/python -m pytest -q
+
+4. Build and start the API and UI:
+
+    docker compose up -d --build
+
+5. Check that api and ui are "Up":
+
+    docker compose ps
+
+6. Wait 5 seconds, then check the API. Expected: {"status":"ok"}
+
+    curl http://localhost:8000/health
+
+7. Open in the browser:
+
+   UI:        http://localhost:5173
+   API docs:  http://localhost:8000/docs
+
+
+IF YOU CHANGED ONLY ONE PART
+----------------------------
+
+Python API code (app folder):
+
+    docker compose up -d --build api
+
+UI code (ai-smart-task-ui folder):
+
+    docker compose up -d --build ui
+
+requirements.txt or Dockerfile:
+
+    docker compose up -d --build
+
+.env or compose.yaml ("restart" does not load these changes):
+
+    docker compose up -d
+
+Files in the knowledge folder (Ollama must be open):
+
+    docker compose up -d --build api
+    docker compose exec api python -c "from app.rag import index_documents; print(index_documents())"
+
+
+IF SOMETHING IS WRONG
+---------------------
+
+Show the last API logs:
+
+    docker compose logs --tail=50 api
+
+Show the last UI logs:
+
+    docker compose logs --tail=50 ui
+
+Watch logs live (Ctrl+C to exit):
+
+    docker compose logs -f
+
+
+STOP AND START
+--------------
+
+Stop (your data stays):
+
+    docker compose down
+
+Start again without building:
+
+    docker compose up -d
+
+WARNING: never add -v to "docker compose down".
+It deletes saved approvals, chat memory and the search index.
+
+
+JIRA WORKER (RUNS ON THE MAC, NOT IN DOCKER)
+--------------------------------------------
+
+Restart it after changing the worker or run_coding_task.sh.
+Let the current task finish, then press Ctrl+C in its terminal.
+
+See which tasks it would take (changes nothing):
+
+    ./.venv/bin/python -m app.jira_worker --dry-run
+
+Start it.
+WARNING: this works on real Jira tasks and pushes to GitHub.
+
+    caffeinate -i ./.venv/bin/python -u -m app.jira_worker

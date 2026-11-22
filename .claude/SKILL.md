@@ -6,13 +6,13 @@ disable-model-invocation: true
 
 # Jira coding workflow
 
-Use this skill from the `ai-smart-task` repository when maintaining the Jira-to-code workflow. Read the current files and the repository's `CLAUDE.md` before editing. Some project instructions describe an earlier scaffold. Check the current implementation and distinguish existing behavior from proposed changes.
+Use this skill from the `Jira-task-automation` repository when maintaining the Jira-to-code workflow. Read the current files and the repository's `CLAUDE.md` before editing. Some project instructions describe an earlier scaffold. Check the current implementation and distinguish existing behavior from proposed changes.
 
 ## Repositories and entry points
 
 | Location | Role |
 |---|---|
-| `ai-smart-task` | Python orchestration, FastAPI, Jira access, local Ollama analysis |
+| `Jira-task-automation` | Python orchestration, FastAPI, Jira access, local Ollama analysis |
 | `AI-PROJECT-TEST-ALKATTAN/ai-coding-playground` | Separate React, TypeScript, and Vite checkout that the runner edits |
 | `app/jira_tools.py` | Jira issue lookup, authorized project configuration, and Jira text parsing |
 | `app/coding_brief.py`, `app/bug_analysis.py` | Build a task brief using Jira data and local Ollama |
